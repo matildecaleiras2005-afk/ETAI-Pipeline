@@ -74,7 +74,12 @@ preprocessing:
     categorical_strategy: "most_frequent"
     n_neighbors: 5                                  
     max_iter: 10                                   
-    n_estimators: 50                                
+    n_estimators: 50
+
+anomaly:
+  method: "lof"                        # none | isolation_forest | lof
+  n_neighbors: 20                                   # lof: larger than the largest group of identical rows
+  random_state: 42                                  # isolation_forest
 
 cv:
   n_splits: 5

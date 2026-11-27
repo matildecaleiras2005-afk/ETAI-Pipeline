@@ -423,3 +423,68 @@ id,probability,prediction
 900019,0.396928554645407,0
 900020,0.4047189895341627,0
 
+/////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+-> CLASS - WEEK 11
+
+- Guess before running: I don't expect anomaly scores to meaningfully improve the model on COMPAS, nor that the reoffenders are outliers, because we saw in Notebook 10 (y_dev.mean() = 0.451) that reoffending happens in roughly 45% of the development set, so it is a common outcome rather than a rare anomaly. Also, being "unusual" in the data doesn't mean someone will reoffend, some rare or unusual profiles are probably low-risk or don't reoffend at all.
+
+Scoreboard (runs on the same data and metric; best first)
+            run                  model  tuned       imputer feature_selection  roc_auc   std  untuned  floor
+20261125_115206      gradient_boosting  False        median             none       min_votes 2    0.723 0.013    0.723  0.500
+20261125_115306      gradient_boosting  False        median              lof       min_votes 2    0.721 0.013    0.721  0.500
+20261125_115235      gradient_boosting  False        median isolation_forest       min_votes 2    0.721 0.013    0.721  0.500
+
+Development set: 5771 people; top 5%: 289; overall reoffending rate: 45.07% (notebook 10)
+ - isolation_forest:
+  Top 5%: 202/289 reoffended (69.90%)
+  Other 95%: 2399/5482 reoffended (43.76%)
+ - lof:
+  Top 5%: 147/289 reoffended (50.87%)
+  Other 95%: 2454/5482 reoffended (44.76%)
+
+Anomalies Treatment Comparison: GradientBoosting - None vs Isolation Forest
+Mean Difference: 0.0022
+Wins: 4/5
+t-statistic: 0.8703
+p-value: 0.4332
+----------------------------------------
+Anomalies Treatment Comparison: GradientBoosting - None vs LOF
+Mean Difference: 0.0014
+Wins: 3/5
+t-statistic: 0.4522
+p-value: 0.6746
+----------------------------------------
+Anomalies Treatment Comparison: GradientBoosting - Isolation Forest vs LOF
+Mean Difference: -0.0008
+Wins: 2/5
+t-statistic: -0.4043
+p-value: 0.7067
+
+id,probability,prediction
+900001,0.4538473001312286,0
+900002,0.3754466010397152,0
+900003,0.37228633086228025,0
+900004,0.5019884061451739,1
+900005,0.3670461246809457,0
+900006,0.6426607432135021,1
+900007,0.4150849486787651,0
+900008,0.43461867719511443,0
+900009,0.16516577421680048,0
+900010,0.3162420143327185,0
+900011,0.18671614942320183,0
+900012,0.8887670662080001,1
+900013,0.48046222695595125,0
+900014,0.7147941643905384,1
+900015,0.4434098012648645,0
+900016,0.4434098012648645,0
+900017,0.6852660071428545,1
+900018,0.20150163123265827,0
+900019,0.3041124125979721,0
+900020,0.3904159108252164,0
+
+- The results support my guess that adding the anomaly score does not meaningfully improve this model. The run with anomaly: none had the highest mean ROC-AUC (0.723), compared with 0.721 for both Isolation Forest and LOF. However, the corrected paired tests were not statistically significant (p = 0.4332 for none vs Isolation Forest; p = 0.6746 for none vs LOF), so there is no statistical evidence that a specific method helps or harms performance.
+
+- The reoffending rate among the top 5% most unusual people depends strongly on the detector: much higher for Isolation Forest (69.90% vs. 43.76% for everyone else), but only slightly higher for LOF (50.87% vs. 44.76%). So, Isolation Forest outliers are more associated with reoffending, but outliers are not the same as reoffenders. 
+
+- Basically, the two methods detect different kinds of unusual profiles, and neither score adds a clear ROC-AUC gain, meaning that my guess was right about model performance and about outliers not being equal to reoffenders, even though Isolation Forest still caught a higher share of reoffenders in its top 5%.

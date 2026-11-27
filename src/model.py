@@ -8,7 +8,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.naive_bayes import GaussianNB
 from sklearn.tree import DecisionTreeClassifier
 from sklearn.pipeline import Pipeline
-from src.preprocessing import build_preprocessor
+from src.preprocessing import AnomalyScore, build_preprocessor
 from sklearn.random_projection import SparseRandomProjection
 from xgboost import XGBClassifier
 from sklearn.feature_selection import SelectorMixin
@@ -90,9 +90,13 @@ class VoteSelector(SelectorMixin, BaseEstimator):
 
 
 def build_pipeline(preprocessing_config: dict, model_config: dict, selection_config: dict = None,
-                   memory=None) -> Pipeline:
+                   memory=None, anomaly_config: dict = None) -> Pipeline:
     # Build a scikit-learn pipeline with preprocessing, optional feature selection, and a model.
     steps = [("prep", build_preprocessor(preprocessing_config))]
+    if anomaly_config and anomaly_config.get("method", "none") != "none":
+        steps.append(("anomaly", AnomalyScore(method=anomaly_config["method"],
+                                              n_neighbors=anomaly_config.get("n_neighbors", 20),
+                                              random_state=anomaly_config.get("random_state"))))
     if selection_config and selection_config.get("enabled", False):
         steps.append(("select", VoteSelector(min_votes=selection_config.get("min_votes", 2),
                                              random_state=selection_config.get("random_state"))))

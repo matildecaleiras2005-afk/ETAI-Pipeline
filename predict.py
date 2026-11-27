@@ -11,7 +11,7 @@ def predict(df: pd.DataFrame, pipeline, config: dict) -> pd.DataFrame:
     """Returns the id, the probability of the positive class and the prediction (at 0.5) for every row."""
     clean = clean_dataset(df, config["diagnostics"])
     if config.get("preprocessing", {}).get("add_engineered_features", False):
-        clean = add_engineered_features(clean)
+        clean = add_engineered_features(clean)    
     X, _, _ = split_features_target(clean, config["data"], config["preprocessing"]["mnar_indicator_sources"])
     probability = pipeline.predict_proba(X)[:, 1]
     return pd.DataFrame({"id": df[config["diagnostics"]["id_column"]],
