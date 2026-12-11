@@ -12,6 +12,8 @@ import os
 import warnings
 
 import joblib
+
+from src.explain import explain_global, explain_rows
 os.environ["PYTHONWARNINGS"] = "ignore"
 warnings.filterwarnings("ignore")
 warnings.simplefilter("ignore")
@@ -238,6 +240,19 @@ def main():
              .to_string(index=False, float_format=lambda v: f"{v:.3f}"))
     print(f"\nScoreboard (runs on the same data and metric; best first)\n{board}")
     report += f"\nScoreboard:\n{board}\n"
+
+    explain_config = config.get("explain") or {}
+    if explain_config.get("enabled", False):
+        print("\nExplaining the final model ... (permutation importance refits it on each fold)", flush=True)
+        explain_dir = os.path.join(config.get("output", {}).get("results_dir", "results"), f"explain_{run}")
+        explanations = explain_global(pipeline, X_dev, y_dev, cv, config, explain_dir)
+        id_column = config["diagnostics"]["id_column"]
+        ids = df_clean.loc[X_dev.index, id_column]
+        rows = X_dev[ids.isin(explain_config.get("ids") or []).to_numpy()]
+        rows.index = ids[rows.index]
+        explanations += explain_rows(pipeline, X_dev, rows, config, explain_dir)
+        print(explanations)
+        report += explanations
 
     shutil.rmtree(cache_dir, ignore_errors=True)
     path = save_run(config.get("output", {}).get("results_dir", "results"), run, config, report)

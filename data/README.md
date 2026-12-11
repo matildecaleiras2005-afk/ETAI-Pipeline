@@ -488,3 +488,54 @@ id,probability,prediction
 - The reoffending rate among the top 5% most unusual people depends strongly on the detector: much higher for Isolation Forest (69.90% vs. 43.76% for everyone else), but only slightly higher for LOF (50.87% vs. 44.76%). So, Isolation Forest outliers are more associated with reoffending, but outliers are not the same as reoffenders. 
 
 - Basically, the two methods detect different kinds of unusual profiles, and neither score adds a clear ROC-AUC gain, meaning that my guess was right about model performance and about outliers not being equal to reoffenders, even though Isolation Forest still caught a higher share of reoffenders in its top 5%.
+
+/////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+-> CLASS - WEEK 13
+
+
+| Feature | Permutation Importance (ROC-AUC drop ± std) | Mean \|SHAP\| (prob. change) |
+|---|---|---|
+| `priors_count` | 0.0908 ± 0.0273 | 0.0742 |
+| `weighted_criminal_load` | 0.0745 ± 0.0154 | 0.0829 |
+| `age` | 0.0616 ± 0.0082 | 0.0756 |
+| `anomaly_score` | — (not an original column) | 0.0261 |
+| `high_priors_flag` | 0.0143 ± 0.0067 | — (dropped by VoteSelector) |
+
+
+Row 2656: probability 0.188
+  SHAP (base 0.480 + contributions = probability):
+    weighted_criminal_load         -0.215
+    age                            -0.113
+    anomaly_score                  +0.032
+    priors_count                   +0.004
+  LIME (local linear model, fidelity R2 0.14):
+    0.00 < weighted_criminal_load <= 0.05 -0.123
+    age > 42.00                    -0.110
+    0.00 < priors_count <= 2.00    -0.036
+    juv_other_count <= 0.00        -0.015
+    sex=Male                       +0.010
+
+Row 9783: probability 0.770
+  SHAP (base 0.480 + contributions = probability):
+    weighted_criminal_load         +0.135
+    priors_count                   +0.082
+    age                            +0.074
+    anomaly_score                  -0.002
+  LIME (local linear model, fidelity R2 0.53):
+    priors_count > 4.00            +0.225
+    age <= 25.00                   +0.190
+    weighted_criminal_load > 0.13  +0.180
+    juv_misd_count <= 0.00         -0.023
+    c_charge_degree=F              +0.011
+
+
+Conclusions:
+
+- Both permutation importance and mean |SHAP| select the exact same top 3 features (priors_count, weighted_criminal_load, and age), just in a different order (priors_count > weighted_criminal_load > age in permutation importance vs. weighted_criminal_load > age > priors_count in SHAP). The ranking differs because weighted_criminal_load is derived from priors_count and age (so correlated features split importance across close scores and error bars) and because permutation importance checks how much accuracy drops when shuffling original columns, while SHAP looks at how much each kept feature shifts the predicted probability on average.
+
+- Feature directions are intuitive across the model and beeswarm plot: more prior offenses and a higher weighted_criminal_load increase predicted reoffending risk, while older age lowers it. Only 4 of the 13 features (age, priors_count, weighted_criminal_load, and anomaly_score) were kept by VoteSelector for SHAP, and anomaly_score has no permutation score because it is created inside the pipeline rather than being an original column.
+
+- For Row 2656 (low probability of 0.188 vs. 0.480 baseline), SHAP shows risk is pushed down mainly by a very low weighted_criminal_load (-0.215) and older age (age = 58, -0.113), while anomaly_score (+0.032) and priors_count = 1 (+0.004) have minimal impact. Here, SHAP and LIME agree on the main downward drivers (weighted_criminal_load <= 0.05 and age > 42), but LIME's fidelity R² is only 0.14 (with a local prediction around 0.31 vs. 0.188), so LIME is too unreliable here.
+
+- For Row 9783 (high probability of 0.770 vs. 0.480 baseline), SHAP shows risk is pushed up by a high weighted_criminal_load (+0.135), 6 prior offenses (+0.082), and young age (age = 23, +0.074), with anomaly_score (-0.002) nearly neutral. Here, LIME agrees well on the top 3 risk factors (priors_count > 4, age <= 25, weighted_criminal_load > 0.13) and has a much better fidelity R² of 0.53, making it usable only as a secondary check since it still overestimates the probability (~0.94 vs. 0.770) and gives small weights to features dropped by VoteSelector (juv_misd_count and c_charge_degree), leaving SHAP as the more trustworthy explanation.
